@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2019",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "declaration": true,
+    "declarationMap": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "strict": true,
+    "jsx": "react-jsx",
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "paths": {
+      "@supabase/supabase-js": ["../hyperbooks/node_modules/@supabase/supabase-js"],
+      "expo-linking": ["../hyperbooks/node_modules/expo-linking"],
+      "expo-local-authentication": ["../hyperbooks/node_modules/expo-local-authentication"],
+      "expo-network": ["../hyperbooks/node_modules/expo-network"],
+      "expo-secure-store": ["../hyperbooks/node_modules/expo-secure-store"],
+      "react": ["../hyperbooks/node_modules/@types/react"],
+      "react/jsx-runtime": ["../hyperbooks/node_modules/@types/react/jsx-runtime.d.ts"],
+      "react-native": ["../hyperbooks/node_modules/react-native"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
+}

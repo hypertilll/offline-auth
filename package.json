@@ -1,0 +1,75 @@
+{
+  "name": "hypertill-offline-auth",
+  "version": "0.1.0",
+  "description": "Offline-first auth primitives for Expo apps with first-class Supabase support.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./biometric": {
+      "types": "./dist/biometric/index.d.ts",
+      "default": "./dist/biometric/index.js"
+    },
+    "./linking": {
+      "types": "./dist/linking/index.d.ts",
+      "default": "./dist/linking/index.js"
+    },
+    "./network": {
+      "types": "./dist/network/index.d.ts",
+      "default": "./dist/network/index.js"
+    },
+    "./storage": {
+      "types": "./dist/storage/index.d.ts",
+      "default": "./dist/storage/index.js"
+    },
+    "./supabase": {
+      "types": "./dist/providers/supabase.d.ts",
+      "default": "./dist/providers/supabase.js"
+    },
+    "./types": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/types/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "docs"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "../hyperbooks/node_modules/.bin/tsc -p tsconfig.build.json",
+    "build:test": "../hyperbooks/node_modules/.bin/tsc -p tsconfig.test.json",
+    "clean": "rm -rf dist .test-dist",
+    "test": "npm run build && npm run build:test && node --test .test-dist/*.test.js"
+  },
+  "peerDependencies": {
+    "@supabase/supabase-js": ">=2.49.0",
+    "expo-local-authentication": ">=15.0.7",
+    "expo-linking": ">=8.0.0",
+    "expo-network": ">=8.0.8",
+    "expo-secure-store": ">=15.0.7",
+    "react": ">=18",
+    "react-native": ">=0.74"
+  },
+  "peerDependenciesMeta": {
+    "@supabase/supabase-js": {
+      "optional": true
+    },
+    "expo-local-authentication": {
+      "optional": true
+    },
+    "expo-linking": {
+      "optional": true
+    },
+    "expo-network": {
+      "optional": true
+    },
+    "expo-secure-store": {
+      "optional": true
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"version":3,"file":"createExpoBiometricLock.d.ts","sourceRoot":"","sources":["../../src/react/createExpoBiometricLock.ts"],"names":[],"mappings":"AAGA,OAAO,KAAK,EAEV,aAAa,EAEd,MAAM,UAAU,CAAC;AAelB,wBAAgB,uBAAuB,CAAC,QAAQ,CAAC,EAAE;IACjD,aAAa,CAAC,EAAE,MAAM,CAAC;IACvB,WAAW,CAAC,EAAE,MAAM,CAAC;CACtB,GAAG,aAAa,CAuChB"}

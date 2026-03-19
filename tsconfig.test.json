@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2019",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "outDir": ".test-dist",
+    "rootDir": "tests",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "typeRoots": ["../hyperbooks/node_modules/@types"],
+    "paths": {
+      "@supabase/supabase-js": ["../hyperbooks/node_modules/@supabase/supabase-js"],
+      "expo-network": ["../hyperbooks/node_modules/expo-network"]
+    }
+  },
+  "include": ["tests/**/*.ts", "dist/**/*.d.ts"]
+}
