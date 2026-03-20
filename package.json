@@ -1,6 +1,6 @@
 {
-  "name": "hypertill-offline-auth",
-  "version": "0.1.0",
+  "name": "offline-auth",
+  "version": "0.0.1",
   "description": "Offline-first auth primitives for Expo apps with first-class Supabase support.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

@@ -1,4 +1,4 @@
-# `hypertill-offline-auth`
+# `offline-auth`
 
 Offline-first auth primitives for Expo apps, designed around three goals:
 
@@ -8,6 +8,12 @@ Offline-first auth primitives for Expo apps, designed around three goals:
 
 Supabase is the primary provider in this first cut, but the package is adapter-based so other providers can plug in without changing the React auth surface.
 It is meant to be reusable across multiple Expo apps, including `hyperbooks`, `helapoint`, and future apps with different auth providers or connectivity rules.
+
+## Installation
+
+```sh
+npm install offline-auth
+```
 
 ## What It Solves
 
@@ -36,32 +42,32 @@ import {
   OfflineAuthProvider,
   defineAuthAdapter,
   useOfflineAuth,
-} from "hypertill-offline-auth";
+} from "offline-auth";
 ```
 
 Use subpath imports for optional helpers so each app only pulls what it needs:
 
 ```ts
-import { createSupabaseAuthAdapter } from "hypertill-offline-auth/supabase";
-import { createUniversalExpoStorage } from "hypertill-offline-auth/storage";
-import { createExpoBiometricLock } from "hypertill-offline-auth/biometric";
-import { useOfflineAuthLinking } from "hypertill-offline-auth/linking";
-import { createExpoNetworkMonitor } from "hypertill-offline-auth/network";
+import { createSupabaseAuthAdapter } from "offline-auth/supabase";
+import { createUniversalExpoStorage } from "offline-auth/storage";
+import { createExpoBiometricLock } from "offline-auth/biometric";
+import { useOfflineAuthLinking } from "offline-auth/linking";
+import { createExpoNetworkMonitor } from "offline-auth/network";
 ```
 
 ## Core Pieces
 
-- `hypertill-offline-auth`
+- `offline-auth`
   - `OfflineAuthProvider`, `useOfflineAuth()`, `defineAuthAdapter()`, shared types
-- `hypertill-offline-auth/supabase`
+- `offline-auth/supabase`
   - `createSupabaseAuthAdapter()` for Supabase-backed auth
-- `hypertill-offline-auth/storage`
+- `offline-auth/storage`
   - `createUniversalExpoStorage()` for secure native storage plus web storage
-- `hypertill-offline-auth/biometric`
+- `offline-auth/biometric`
   - `createExpoBiometricLock()` for fingerprint / Face ID / device auth
-- `hypertill-offline-auth/linking`
+- `offline-auth/linking`
   - `useOfflineAuthLinking()` for Expo deep-link intake with auth-aware auto-stop
-- `hypertill-offline-auth/network`
+- `offline-auth/network`
   - `createExpoNetworkMonitor()` and `defineNetworkMonitor()` for online/offline tracking
 
 ## TypeScript-First Design
@@ -78,10 +84,10 @@ import {
   type NormalizedAuthUser,
   OfflineAuthProvider,
   useOfflineAuth as useOfflineAuthBase,
-} from "hypertill-offline-auth";
-import { createExpoBiometricLock } from "hypertill-offline-auth/biometric";
-import { createExpoNetworkMonitor } from "hypertill-offline-auth/network";
-import { createSupabaseAuthAdapter } from "hypertill-offline-auth/supabase";
+} from "offline-auth";
+import { createExpoBiometricLock } from "offline-auth/biometric";
+import { createExpoNetworkMonitor } from "offline-auth/network";
+import { createSupabaseAuthAdapter } from "offline-auth/supabase";
 
 interface HyperbooksAuthMetadata {
   shop_name?: string;
@@ -111,11 +117,11 @@ HyperBooks wires the package like this:
 import {
   OfflineAuthProvider,
   useOfflineAuth,
-} from "hypertill-offline-auth";
-import { createExpoBiometricLock } from "hypertill-offline-auth/biometric";
-import { createExpoNetworkMonitor } from "hypertill-offline-auth/network";
-import { createUniversalExpoStorage } from "hypertill-offline-auth/storage";
-import { createSupabaseAuthAdapter } from "hypertill-offline-auth/supabase";
+} from "offline-auth";
+import { createExpoBiometricLock } from "offline-auth/biometric";
+import { createExpoNetworkMonitor } from "offline-auth/network";
+import { createUniversalExpoStorage } from "offline-auth/storage";
+import { createSupabaseAuthAdapter } from "offline-auth/supabase";
 
 const authStorage = createUniversalExpoStorage();
 const networkMonitor = createExpoNetworkMonitor();
@@ -233,7 +239,7 @@ Native secure-store keys are normalized internally so package-managed keys remai
 If you do not want the built-in Expo helper, you can provide your own monitor:
 
 ```ts
-import { defineNetworkMonitor } from "hypertill-offline-auth/network";
+import { defineNetworkMonitor } from "offline-auth/network";
 
 const monitor = defineNetworkMonitor({
   async getCurrentState() {
@@ -257,7 +263,7 @@ const monitor = defineNetworkMonitor({
 Implement the `AuthAdapter` interface and pass it to `OfflineAuthProvider`.
 
 ```ts
-import { defineAuthAdapter } from "hypertill-offline-auth";
+import { defineAuthAdapter } from "offline-auth";
 
 const adapter = defineAuthAdapter({
   provider: "custom",

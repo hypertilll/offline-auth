@@ -51,8 +51,16 @@ class MemoryStorage {
     };
     await persistence.writeSnapshot(snapshot);
     await persistence.writeBiometricPreferences(preferences);
+    await persistence.writeAuthLinkState({
+        awaitingLink: true,
+        lastProcessedFingerprint: 'auth_123',
+    });
     strict_1.default.deepEqual(await persistence.readSnapshot(), snapshot);
     strict_1.default.deepEqual(await persistence.readBiometricPreferences(), preferences);
+    strict_1.default.deepEqual(await persistence.readAuthLinkState(), {
+        awaitingLink: true,
+        lastProcessedFingerprint: 'auth_123',
+    });
 });
 (0, node_test_1.test)('clearing the snapshot does not clear biometric preferences', async () => {
     const storage = new MemoryStorage();
@@ -76,12 +84,21 @@ class MemoryStorage {
     await persistence.clearSnapshot();
     strict_1.default.equal(await persistence.readSnapshot(), null);
     strict_1.default.deepEqual(await persistence.readBiometricPreferences(), preferences);
+    strict_1.default.deepEqual(await persistence.readAuthLinkState(), {
+        awaitingLink: false,
+        lastProcessedFingerprint: null,
+    });
 });
 (0, node_test_1.test)('invalid persisted json is ignored safely', async () => {
     const storage = new MemoryStorage();
     const persistence = createSessionPersistence(storage, 'hypertill.auth');
-    await storage.setItem('hypertill.auth:snapshot', '{not-valid-json');
-    await storage.setItem('hypertill.auth:biometric', '{also-not-valid-json');
+    await storage.setItem('hypertill.auth.snapshot', '{not-valid-json');
+    await storage.setItem('hypertill.auth.biometric', '{also-not-valid-json');
+    await storage.setItem('hypertill.auth.linking', '{still-not-valid-json');
     strict_1.default.equal(await persistence.readSnapshot(), null);
     strict_1.default.equal(await persistence.readBiometricPreferences(), null);
+    strict_1.default.deepEqual(await persistence.readAuthLinkState(), {
+        awaitingLink: false,
+        lastProcessedFingerprint: null,
+    });
 });

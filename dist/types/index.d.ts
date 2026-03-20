@@ -126,6 +126,7 @@ export interface OfflineAuthState<TSession = unknown, TUser extends NormalizedAu
     sessionSource: SessionSource;
     isAuthenticated: boolean;
     isLocked: boolean;
+    isAwaitingAuthLink: boolean;
     isProcessingLink: boolean;
     isUsingOfflineSnapshot: boolean;
     lastError: string | null;

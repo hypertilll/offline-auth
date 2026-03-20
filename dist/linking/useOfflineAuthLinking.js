@@ -55,9 +55,15 @@ function useOfflineAuthLinking(options) {
         return (0, linkingState_1.shouldListenForAuthLinks)({
             enabled: (_a = options === null || options === void 0 ? void 0 : options.enabled) !== null && _a !== void 0 ? _a : true,
             isAuthenticated: auth.isAuthenticated,
+            isAwaitingAuthLink: auth.isAwaitingAuthLink,
             stopWhenAuthenticated: (_b = options === null || options === void 0 ? void 0 : options.stopWhenAuthenticated) !== null && _b !== void 0 ? _b : true,
         });
-    }, [auth.isAuthenticated, options === null || options === void 0 ? void 0 : options.enabled, options === null || options === void 0 ? void 0 : options.stopWhenAuthenticated]);
+    }, [
+        auth.isAuthenticated,
+        auth.isAwaitingAuthLink,
+        options === null || options === void 0 ? void 0 : options.enabled,
+        options === null || options === void 0 ? void 0 : options.stopWhenAuthenticated,
+    ]);
     (0, react_1.useEffect)(() => {
         if (!auth.isAuthenticated) {
             processedUrlsRef.current.clear();

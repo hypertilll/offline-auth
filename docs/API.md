@@ -2,22 +2,22 @@
 
 ## Package Entry Points
 
-- `hypertill-offline-auth`
+- `offline-auth`
   - `OfflineAuthProvider`, `useOfflineAuth`, `defineAuthAdapter`, shared types
-- `hypertill-offline-auth/supabase`
+- `offline-auth/supabase`
   - `createSupabaseAuthAdapter`
-- `hypertill-offline-auth/storage`
+- `offline-auth/storage`
   - `createUniversalExpoStorage`
-- `hypertill-offline-auth/biometric`
+- `offline-auth/biometric`
   - `createExpoBiometricLock`
-- `hypertill-offline-auth/linking`
+- `offline-auth/linking`
   - `useOfflineAuthLinking`
-- `hypertill-offline-auth/network`
+- `offline-auth/network`
   - `createExpoNetworkMonitor`, `defineNetworkMonitor`
 
 ## `createUniversalExpoStorage(options?)`
 
-Import from `hypertill-offline-auth/storage`.
+Import from `offline-auth/storage`.
 
 Creates a storage adapter with this behavior:
 
@@ -39,7 +39,7 @@ interface StorageAdapter {
 
 ## `createExpoBiometricLock(options?)`
 
-Import from `hypertill-offline-auth/biometric`.
+Import from `offline-auth/biometric`.
 
 Creates an Expo-native biometric lock helper.
 
@@ -54,7 +54,7 @@ interface BiometricLock {
 
 ## `createSupabaseAuthAdapter(config)`
 
-Import from `hypertill-offline-auth/supabase`.
+Import from `offline-auth/supabase`.
 
 Wraps a Supabase client as an `AuthAdapter`.
 
@@ -82,7 +82,7 @@ createSupabaseAuthAdapter<
 
 ## `createExpoNetworkMonitor()`
 
-Import from `hypertill-offline-auth/network`.
+Import from `offline-auth/network`.
 
 Creates an Expo-native connectivity monitor backed by `expo-network`.
 
@@ -97,13 +97,13 @@ interface NetworkMonitor {
 
 ## `defineNetworkMonitor(monitor)`
 
-Import from `hypertill-offline-auth/network`.
+Import from `offline-auth/network`.
 
 Helps you create a strongly-typed custom connectivity monitor for apps that do not want to use `expo-network`.
 
 ## `useOfflineAuthLinking(options?)`
 
-Import from `hypertill-offline-auth/linking`.
+Import from `offline-auth/linking`.
 
 Connects Expo deep links to `auth.handleUrl(url)` for you.
 

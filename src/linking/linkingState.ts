@@ -1,6 +1,7 @@
 export interface OfflineAuthLinkingStateInput {
   enabled: boolean;
   isAuthenticated: boolean;
+  isAwaitingAuthLink: boolean;
   stopWhenAuthenticated: boolean;
 }
 
@@ -12,8 +13,8 @@ export function shouldListenForAuthLinks(
   }
 
   if (!input.stopWhenAuthenticated) {
-    return true;
+    return input.isAwaitingAuthLink;
   }
 
-  return !input.isAuthenticated;
+  return !input.isAuthenticated && input.isAwaitingAuthLink;
 }

@@ -6,7 +6,7 @@ function shouldListenForAuthLinks(input) {
         return false;
     }
     if (!input.stopWhenAuthenticated) {
-        return true;
+        return input.isAwaitingAuthLink;
     }
-    return !input.isAuthenticated;
+    return !input.isAuthenticated && input.isAwaitingAuthLink;
 }

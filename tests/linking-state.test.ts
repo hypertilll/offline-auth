@@ -9,6 +9,7 @@ test('stops auth-link listening once authenticated when configured to do so', ()
     shouldListenForAuthLinks({
       enabled: true,
       isAuthenticated: false,
+      isAwaitingAuthLink: true,
       stopWhenAuthenticated: true,
     }),
     true,
@@ -18,6 +19,7 @@ test('stops auth-link listening once authenticated when configured to do so', ()
     shouldListenForAuthLinks({
       enabled: true,
       isAuthenticated: true,
+      isAwaitingAuthLink: true,
       stopWhenAuthenticated: true,
     }),
     false,
@@ -27,8 +29,19 @@ test('stops auth-link listening once authenticated when configured to do so', ()
     shouldListenForAuthLinks({
       enabled: true,
       isAuthenticated: true,
+      isAwaitingAuthLink: true,
       stopWhenAuthenticated: false,
     }),
     true,
+  );
+
+  assert.equal(
+    shouldListenForAuthLinks({
+      enabled: true,
+      isAuthenticated: false,
+      isAwaitingAuthLink: false,
+      stopWhenAuthenticated: true,
+    }),
+    false,
   );
 });

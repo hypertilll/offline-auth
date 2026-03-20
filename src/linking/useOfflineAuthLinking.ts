@@ -51,9 +51,15 @@ export function useOfflineAuthLinking(
       shouldListenForAuthLinks({
         enabled: options?.enabled ?? true,
         isAuthenticated: auth.isAuthenticated,
+        isAwaitingAuthLink: auth.isAwaitingAuthLink,
         stopWhenAuthenticated: options?.stopWhenAuthenticated ?? true,
       }),
-    [auth.isAuthenticated, options?.enabled, options?.stopWhenAuthenticated],
+    [
+      auth.isAuthenticated,
+      auth.isAwaitingAuthLink,
+      options?.enabled,
+      options?.stopWhenAuthenticated,
+    ],
   );
 
   useEffect(() => {

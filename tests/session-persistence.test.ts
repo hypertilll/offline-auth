@@ -66,9 +66,17 @@ test('session persistence round-trips snapshots and biometric preferences', asyn
 
   await persistence.writeSnapshot(snapshot);
   await persistence.writeBiometricPreferences(preferences);
+  await persistence.writeAuthLinkState({
+    awaitingLink: true,
+    lastProcessedFingerprint: 'auth_123',
+  });
 
   assert.deepEqual(await persistence.readSnapshot(), snapshot);
   assert.deepEqual(await persistence.readBiometricPreferences(), preferences);
+  assert.deepEqual(await persistence.readAuthLinkState(), {
+    awaitingLink: true,
+    lastProcessedFingerprint: 'auth_123',
+  });
 });
 
 test('clearing the snapshot does not clear biometric preferences', async () => {
@@ -96,15 +104,24 @@ test('clearing the snapshot does not clear biometric preferences', async () => {
 
   assert.equal(await persistence.readSnapshot(), null);
   assert.deepEqual(await persistence.readBiometricPreferences(), preferences);
+  assert.deepEqual(await persistence.readAuthLinkState(), {
+    awaitingLink: false,
+    lastProcessedFingerprint: null,
+  });
 });
 
 test('invalid persisted json is ignored safely', async () => {
   const storage = new MemoryStorage();
   const persistence = createSessionPersistence<TestSession, TestUser>(storage, 'hypertill.auth');
 
-  await storage.setItem('hypertill.auth:snapshot', '{not-valid-json');
-  await storage.setItem('hypertill.auth:biometric', '{also-not-valid-json');
+  await storage.setItem('hypertill.auth.snapshot', '{not-valid-json');
+  await storage.setItem('hypertill.auth.biometric', '{also-not-valid-json');
+  await storage.setItem('hypertill.auth.linking', '{still-not-valid-json');
 
   assert.equal(await persistence.readSnapshot(), null);
   assert.equal(await persistence.readBiometricPreferences(), null);
+  assert.deepEqual(await persistence.readAuthLinkState(), {
+    awaitingLink: false,
+    lastProcessedFingerprint: null,
+  });
 });

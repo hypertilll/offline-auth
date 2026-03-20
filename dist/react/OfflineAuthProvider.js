@@ -6,7 +6,9 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 const react_1 = require("react");
 const react_native_1 = require("react-native");
 const networkState_1 = require("../network/networkState");
+const linkFingerprint_1 = require("../linking/linkFingerprint");
 const bootstrapState_1 = require("./bootstrapState");
+const authErrorMessage_1 = require("./authErrorMessage");
 const persistence_1 = require("../session/persistence");
 const DEFAULT_BIOMETRIC_PREFERENCES = {
     enabled: false,
@@ -45,6 +47,7 @@ function createInitialState(provider) {
         sessionSource: 'none',
         isAuthenticated: false,
         isLocked: false,
+        isAwaitingAuthLink: false,
         isProcessingLink: false,
         isUsingOfflineSnapshot: false,
         lastError: null,
@@ -58,6 +61,7 @@ function OfflineAuthProvider({ adapter, storage, storageKey, biometricLock, netw
     const [state, setState] = (0, react_1.useState)(() => createInitialState(adapter.provider));
     const stateRef = (0, react_1.useRef)(state);
     const snapshotRef = (0, react_1.useRef)(null);
+    const linkStateRef = (0, react_1.useRef)(persistence_1.DEFAULT_PERSISTED_AUTH_LINK_STATE);
     const biometricPreferencesRef = (0, react_1.useRef)(mergeBiometricPreferences(config === null || config === void 0 ? void 0 : config.biometric));
     const backgroundedAtRef = (0, react_1.useRef)(null);
     const networkStateRef = (0, react_1.useRef)((0, networkState_1.createUnknownNetworkState)());
@@ -84,8 +88,20 @@ function OfflineAuthProvider({ adapter, storage, storageKey, biometricLock, netw
         }));
         return availability;
     }, [biometricLock]);
+    const persistAuthLinkState = (0, react_1.useCallback)(async (nextStateOrUpdater) => {
+        const nextState = typeof nextStateOrUpdater === 'function'
+            ? nextStateOrUpdater(linkStateRef.current)
+            : nextStateOrUpdater;
+        linkStateRef.current = nextState;
+        await persistence.writeAuthLinkState(nextState);
+        return nextState;
+    }, [persistence]);
     const applySnapshot = (0, react_1.useCallback)(async (snapshot, source, options) => {
         snapshotRef.current = snapshot;
+        const nextLinkState = await persistAuthLinkState((current) => ({
+            ...current,
+            awaitingLink: false,
+        }));
         setState((current) => {
             var _a, _b;
             return ({
@@ -96,13 +112,14 @@ function OfflineAuthProvider({ adapter, storage, storageKey, biometricLock, netw
                 sessionSource: snapshot.user ? source : 'none',
                 isAuthenticated: !!snapshot.user,
                 isLocked: snapshot.user ? ((_a = options === null || options === void 0 ? void 0 : options.lock) !== null && _a !== void 0 ? _a : current.isLocked) : false,
+                isAwaitingAuthLink: nextLinkState.awaitingLink,
                 isProcessingLink: false,
                 isUsingOfflineSnapshot: source === 'snapshot' && !!snapshot.user,
                 lastError: (_b = options === null || options === void 0 ? void 0 : options.error) !== null && _b !== void 0 ? _b : null,
                 lastSyncedAt: snapshot.lastSyncedAt,
             });
         });
-    }, []);
+    }, [persistAuthLinkState]);
     const persistCurrentSession = (0, react_1.useCallback)(async (session, user) => {
         var _a, _b, _c, _d, _e, _f;
         const snapshot = {
@@ -123,6 +140,10 @@ function OfflineAuthProvider({ adapter, storage, storageKey, biometricLock, netw
         if (!session || !user) {
             snapshotRef.current = null;
             await persistence.clearSnapshot();
+            const nextLinkState = await persistAuthLinkState((current) => ({
+                ...current,
+                awaitingLink: false,
+            }));
             setState((current) => {
                 var _a;
                 return ({
@@ -133,6 +154,7 @@ function OfflineAuthProvider({ adapter, storage, storageKey, biometricLock, netw
                     sessionSource: 'none',
                     isAuthenticated: false,
                     isLocked: false,
+                    isAwaitingAuthLink: nextLinkState.awaitingLink,
                     isProcessingLink: false,
                     isUsingOfflineSnapshot: false,
                     lastError: (_a = options === null || options === void 0 ? void 0 : options.error) !== null && _a !== void 0 ? _a : null,
@@ -143,7 +165,7 @@ function OfflineAuthProvider({ adapter, storage, storageKey, biometricLock, netw
         }
         const snapshot = await persistCurrentSession(session, user);
         await applySnapshot(snapshot, source, options);
-    }, [adapter, applySnapshot, persistence, persistCurrentSession]);
+    }, [adapter, applySnapshot, persistAuthLinkState, persistence, persistCurrentSession]);
     const refresh = (0, react_1.useCallback)(async () => {
         try {
             const session = adapter.refreshSession
@@ -201,7 +223,16 @@ function OfflineAuthProvider({ adapter, storage, storageKey, biometricLock, netw
             throw new Error(`${adapter.provider} does not support magic links.`);
         }
         await adapter.sendMagicLink(input);
-    }, [adapter]);
+        const nextLinkState = await persistAuthLinkState({
+            awaitingLink: true,
+            lastProcessedFingerprint: null,
+        });
+        setState((current) => ({
+            ...current,
+            isAwaitingAuthLink: nextLinkState.awaitingLink,
+            lastError: null,
+        }));
+    }, [adapter, persistAuthLinkState]);
     const signInWithPassword = (0, react_1.useCallback)(async (input) => {
         if (!adapter.signInWithPassword) {
             throw new Error(`${adapter.provider} does not support password sign in.`);
@@ -245,16 +276,26 @@ function OfflineAuthProvider({ adapter, storage, storageKey, biometricLock, netw
         if (!adapter.exchangeUrl) {
             return false;
         }
+        const fingerprint = (0, linkFingerprint_1.createAuthLinkFingerprint)(url);
+        if (linkStateRef.current.lastProcessedFingerprint === fingerprint) {
+            return false;
+        }
         setState((current) => ({
             ...current,
+            isAwaitingAuthLink: false,
             isProcessingLink: true,
             lastError: null,
         }));
         try {
             const session = await adapter.exchangeUrl(url);
+            await persistAuthLinkState({
+                awaitingLink: false,
+                lastProcessedFingerprint: fingerprint,
+            });
             if (!session) {
                 setState((current) => ({
                     ...current,
+                    isAwaitingAuthLink: false,
                     isProcessingLink: false,
                 }));
                 return false;
@@ -265,14 +306,19 @@ function OfflineAuthProvider({ adapter, storage, storageKey, biometricLock, netw
             return true;
         }
         catch (error) {
+            await persistAuthLinkState({
+                awaitingLink: false,
+                lastProcessedFingerprint: fingerprint,
+            });
             setState((current) => ({
                 ...current,
+                isAwaitingAuthLink: false,
                 isProcessingLink: false,
-                lastError: toErrorMessage(error),
+                lastError: (0, authErrorMessage_1.toAuthLinkErrorMessage)(error),
             }));
             throw error;
         }
-    }, [adapter, applySession]);
+    }, [adapter, applySession, persistAuthLinkState]);
     const lock = (0, react_1.useCallback)(async () => {
         if (!stateRef.current.isAuthenticated) {
             return;
@@ -358,6 +404,7 @@ function OfflineAuthProvider({ adapter, storage, storageKey, biometricLock, netw
             try {
                 const persistedBiometricPreferences = await persistence.readBiometricPreferences();
                 biometricPreferencesRef.current = mergeBiometricPreferences(config === null || config === void 0 ? void 0 : config.biometric, persistedBiometricPreferences);
+                linkStateRef.current = await persistence.readAuthLinkState();
                 const availability = await syncBiometricState();
                 const snapshot = (config === null || config === void 0 ? void 0 : config.keepSignedInOffline) !== false ? await persistence.readSnapshot() : null;
                 snapshotRef.current = snapshot;
@@ -386,6 +433,7 @@ function OfflineAuthProvider({ adapter, storage, storageKey, biometricLock, netw
                 setState((current) => ({
                     ...current,
                     status: 'unauthenticated',
+                    isAwaitingAuthLink: linkStateRef.current.awaitingLink,
                     biometric: {
                         ...availability,
                         enabled: biometricPreferencesRef.current.enabled,
@@ -410,6 +458,7 @@ function OfflineAuthProvider({ adapter, storage, storageKey, biometricLock, netw
                 setState((current) => ({
                     ...current,
                     status: 'unauthenticated',
+                    isAwaitingAuthLink: linkStateRef.current.awaitingLink,
                     lastError: toErrorMessage(error),
                 }));
             }

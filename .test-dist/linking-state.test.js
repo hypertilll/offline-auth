@@ -10,16 +10,25 @@ const { shouldListenForAuthLinks } = require('../dist/linking/linkingState.js');
     strict_1.default.equal(shouldListenForAuthLinks({
         enabled: true,
         isAuthenticated: false,
+        isAwaitingAuthLink: true,
         stopWhenAuthenticated: true,
     }), true);
     strict_1.default.equal(shouldListenForAuthLinks({
         enabled: true,
         isAuthenticated: true,
+        isAwaitingAuthLink: true,
         stopWhenAuthenticated: true,
     }), false);
     strict_1.default.equal(shouldListenForAuthLinks({
         enabled: true,
         isAuthenticated: true,
+        isAwaitingAuthLink: true,
         stopWhenAuthenticated: false,
     }), true);
+    strict_1.default.equal(shouldListenForAuthLinks({
+        enabled: true,
+        isAuthenticated: false,
+        isAwaitingAuthLink: false,
+        stopWhenAuthenticated: true,
+    }), false);
 });

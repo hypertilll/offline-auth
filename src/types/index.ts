@@ -174,6 +174,7 @@ export interface OfflineAuthState<
   sessionSource: SessionSource;
   isAuthenticated: boolean;
   isLocked: boolean;
+  isAwaitingAuthLink: boolean;
   isProcessingLink: boolean;
   isUsingOfflineSnapshot: boolean;
   lastError: string | null;
