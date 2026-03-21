@@ -44,7 +44,11 @@
     "build": "../hyperbooks/node_modules/.bin/tsc -p tsconfig.build.json",
     "build:test": "../hyperbooks/node_modules/.bin/tsc -p tsconfig.test.json",
     "clean": "rm -rf dist .test-dist",
-    "test": "npm run build && npm run build:test && node --test .test-dist/*.test.js"
+    "test": "npm run build && npm run build:test && node --test .test-dist/*.test.js",
+    "docs:dev": "npm --prefix website run start",
+    "docs:build": "npm --prefix website run build",
+    "docs:serve": "npm --prefix website run serve",
+    "docs:clear": "npm --prefix website run clear"
   },
   "peerDependencies": {
     "@supabase/supabase-js": ">=2.49.0",

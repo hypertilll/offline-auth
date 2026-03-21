@@ -1,0 +1,300 @@
+.heroSection {
+  padding: 4.5rem 0 2.5rem;
+  position: relative;
+}
+
+.heroGrid {
+  display: grid;
+  gap: 1.4rem;
+  grid-template-columns: 1.1fr 0.95fr;
+}
+
+.heroPanel,
+.previewPanel,
+.featureCard,
+.useCaseCard,
+.boundaryCard,
+.noteCard,
+.floatingCard {
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  background: linear-gradient(180deg, rgba(16, 44, 35, 0.58), rgba(8, 24, 20, 0.5));
+  border: 1px solid rgba(142, 255, 205, 0.14);
+  box-shadow:
+    0 20px 50px rgba(2, 12, 10, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 -1px 0 rgba(119, 255, 191, 0.04);
+}
+
+.heroPanel,
+.previewPanel {
+  border-radius: 2rem;
+  min-height: 33rem;
+  overflow: hidden;
+  padding: 2rem;
+  position: relative;
+}
+
+.heroPanel::before,
+.previewPanel::before,
+.featureCard::before,
+.useCaseCard::before,
+.boundaryCard::before {
+  background: linear-gradient(135deg, rgba(176, 255, 223, 0.16), transparent 55%);
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.kickerRow {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  margin-bottom: 1.2rem;
+}
+
+.kicker,
+.cardLabel,
+.sectionEyebrow {
+  color: rgba(192, 255, 227, 0.84);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.statusPill,
+.chip {
+  background: rgba(123, 255, 194, 0.11);
+  border: 1px solid rgba(151, 255, 207, 0.18);
+  border-radius: 999px;
+  color: #cbffe8;
+  display: inline-flex;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.statusPill {
+  padding: 0.5rem 0.75rem;
+}
+
+.title {
+  color: #effff7;
+  font-family: 'Avenir Next', 'Segoe UI', sans-serif;
+  font-size: clamp(2.9rem, 5vw, 5rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  margin: 0 0 1rem;
+  max-width: 11ch;
+  position: relative;
+  z-index: 1;
+}
+
+.subtitle {
+  color: rgba(222, 255, 243, 0.78);
+  font-size: 1.04rem;
+  line-height: 1.8;
+  margin: 0 0 1.4rem;
+  max-width: 38rem;
+  position: relative;
+  z-index: 1;
+}
+
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-bottom: 1.6rem;
+  position: relative;
+  z-index: 1;
+}
+
+.chip {
+  padding: 0.55rem 0.8rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  position: relative;
+  z-index: 1;
+}
+
+.previewPanel {
+  display: grid;
+  gap: 1rem;
+  grid-template-rows: 1.1fr auto;
+}
+
+.noteCard {
+  border-radius: 1.5rem;
+  padding: 1.1rem;
+  position: relative;
+}
+
+.snippet {
+  background: linear-gradient(180deg, rgba(6, 16, 13, 0.78), rgba(3, 10, 8, 0.72));
+  border: 1px solid rgba(164, 255, 219, 0.12);
+  border-radius: 1.15rem;
+  color: #dffff4;
+  margin: 0.85rem 0 0;
+  overflow-x: auto;
+  padding: 1.1rem 1.2rem;
+}
+
+.snippet code {
+  display: block;
+  font-size: 0.94rem;
+  line-height: 1.7;
+}
+
+.stackRow {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.floatingCard {
+  border-radius: 1.35rem;
+  padding: 1rem;
+  position: relative;
+}
+
+.cardValue {
+  color: #f3fff9;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0.55rem 0;
+}
+
+.cardCopy,
+.featureCard p,
+.useCaseCard p,
+.boundaryList li {
+  color: rgba(222, 255, 243, 0.76);
+  line-height: 1.8;
+}
+
+.featureSection,
+.useCaseSection,
+.boundarySection {
+  padding: 0 0 2.5rem;
+}
+
+.sectionHeader {
+  margin-bottom: 1.4rem;
+  text-align: center;
+}
+
+.sectionHeader h2 {
+  color: #f2fff9;
+  font-size: clamp(2rem, 3vw, 2.9rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 0.35rem 0 0;
+}
+
+.featureGrid,
+.useCaseGrid,
+.boundaryGrid {
+  display: grid;
+  gap: 1.2rem;
+}
+
+.featureGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.useCaseGrid,
+.boundaryGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.featureCard,
+.useCaseCard,
+.boundaryCard {
+  border-radius: 1.5rem;
+  padding: 1.35rem;
+  position: relative;
+}
+
+.featureCard h3,
+.useCaseCard h3 {
+  color: #effff7;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0 0 0.65rem;
+}
+
+.boundaryList {
+  display: grid;
+  gap: 0.7rem;
+  list-style: none;
+  margin: 0.9rem 0 0;
+  padding: 0;
+}
+
+.boundaryList li {
+  padding-left: 1.35rem;
+  position: relative;
+}
+
+.boundaryList li::before {
+  color: #8dffcb;
+  content: '';
+  height: 0.52rem;
+  left: 0.15rem;
+  position: absolute;
+  top: 0.68rem;
+  width: 0.52rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #88ffc8, #2ab57e);
+  box-shadow: 0 0 14px rgba(102, 255, 194, 0.45);
+}
+
+@media (max-width: 996px) {
+  .heroGrid,
+  .featureGrid,
+  .useCaseGrid,
+  .boundaryGrid,
+  .stackRow {
+    grid-template-columns: 1fr;
+  }
+
+  .heroPanel,
+  .previewPanel {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .heroSection {
+    padding-top: 2.4rem;
+  }
+
+  .heroPanel,
+  .previewPanel,
+  .featureCard,
+  .useCaseCard,
+  .boundaryCard {
+    border-radius: 1.3rem;
+    padding: 1.2rem;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .kickerRow {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

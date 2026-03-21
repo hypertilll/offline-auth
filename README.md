@@ -1,13 +1,21 @@
 # `offline-auth`
 
-Offline-first auth primitives for Expo apps, designed around three goals:
+Offline-first auth primitives for Expo apps.
 
-1. Keep a user signed in locally even when the network drops
-2. Store tokens in secure storage on native and sensible browser storage on web
-3. Make biometric app lock easy to layer on top without fighting your auth provider
+`offline-auth` is built around a simple idea: the app should keep its auth UX stable even when the network is not. The package stores a secure local snapshot of the last good session, keeps the React auth surface consistent across native and web, and makes deep-link auth and biometric app lock feel like part of one system instead of several disconnected utilities.
 
-Supabase is the primary provider in this first cut, but the package is adapter-based so other providers can plug in without changing the React auth surface.
-It is meant to be reusable across multiple Expo apps, including `hyperbooks`, `helapoint`, and future apps with different auth providers or connectivity rules.
+Supabase is the first-class provider today, but the package is adapter-based so the same React surface can be reused in a notebook app, a team workspace, or any future Expo app with a different backend.
+
+## What It Gives You
+
+- secure native persistence with `expo-secure-store`
+- web persistence with `localStorage` and an in-memory fallback when browser storage is blocked
+- offline auth snapshot restore so users can stay locally signed in between reconnects
+- optional biometric app lock with `expo-local-authentication`
+- optional connectivity tracking with `expo-network`
+- package-owned Expo deep-link handling through `useOfflineAuthLinking()`
+- stale-link suppression, expired-link messaging, and link-processing state for magic-link UX
+- a typed React auth context instead of provider-specific auth code spread across the app
 
 ## Installation
 
@@ -15,171 +23,30 @@ It is meant to be reusable across multiple Expo apps, including `hyperbooks`, `h
 npm install offline-auth
 ```
 
-## What It Solves
+Optional peer dependencies depend on which helpers you use:
 
-- Secure Expo-native token persistence with `expo-secure-store`
-- Web session persistence with `localStorage`
-- Offline auth snapshot restore so the UI can stay signed in locally
-- Optional biometric app lock with `expo-local-authentication`
-- Optional online/offline tracking with `expo-network`
-- A single React auth context instead of scattered auth logic
-- Supabase magic links, password login, sign-up, profile updates, session refresh, and deep-link handling
-
-## Design Notes
-
-- Passwords are never stored locally by this package.
-- Supabase owns the real session; this package stores a local snapshot so the app does not feel logged out during poor connectivity.
-- Biometric lock is an app gate, not a replacement for your provider session.
-- On native, the recommended storage is `SecureStore` with device-only keychain accessibility.
-- On web, browser storage is inherently weaker than native secure enclaves, so treat biometric lock as native-first.
-
-## Import Strategy
-
-The root package exports the framework-agnostic core:
-
-```ts
-import {
-  OfflineAuthProvider,
-  defineAuthAdapter,
-  useOfflineAuth,
-} from "offline-auth";
+```sh
+npm install @supabase/supabase-js expo-linking expo-secure-store expo-network expo-local-authentication
 ```
 
-Use subpath imports for optional helpers so each app only pulls what it needs:
+## Quick Start
 
 ```ts
+import { OfflineAuthProvider } from "offline-auth";
 import { createSupabaseAuthAdapter } from "offline-auth/supabase";
 import { createUniversalExpoStorage } from "offline-auth/storage";
+import { createExpoNetworkMonitor } from "offline-auth/network";
 import { createExpoBiometricLock } from "offline-auth/biometric";
 import { useOfflineAuthLinking } from "offline-auth/linking";
-import { createExpoNetworkMonitor } from "offline-auth/network";
-```
-
-## Core Pieces
-
-- `offline-auth`
-  - `OfflineAuthProvider`, `useOfflineAuth()`, `defineAuthAdapter()`, shared types
-- `offline-auth/supabase`
-  - `createSupabaseAuthAdapter()` for Supabase-backed auth
-- `offline-auth/storage`
-  - `createUniversalExpoStorage()` for secure native storage plus web storage
-- `offline-auth/biometric`
-  - `createExpoBiometricLock()` for fingerprint / Face ID / device auth
-- `offline-auth/linking`
-  - `useOfflineAuthLinking()` for Expo deep-link intake with auth-aware auto-stop
-- `offline-auth/network`
-  - `createExpoNetworkMonitor()` and `defineNetworkMonitor()` for online/offline tracking
-
-## TypeScript-First Design
-
-- `AuthAdapter` is generic over session, normalized user, profile update payload, and metadata payloads
-- `OfflineAuthProvider` preserves those types through the auth context
-- `useOfflineAuth()` can be specialized per app so `user.userMetadata` is strongly typed
-
-HyperBooks now defines:
-
-```ts
-import {
-  type JsonObject,
-  type NormalizedAuthUser,
-  OfflineAuthProvider,
-  useOfflineAuth as useOfflineAuthBase,
-} from "offline-auth";
-import { createExpoBiometricLock } from "offline-auth/biometric";
-import { createExpoNetworkMonitor } from "offline-auth/network";
-import { createSupabaseAuthAdapter } from "offline-auth/supabase";
-
-interface HyperbooksAuthMetadata {
-  shop_name?: string;
-  phone?: string;
-  country_code?: string;
-  country_dial?: string;
-}
-
-type HyperbooksAuthUser = NormalizedAuthUser<HyperbooksAuthMetadata>;
-
-export function useOfflineAuth() {
-  return useOfflineAuthBase<
-    Session,
-    HyperbooksAuthUser,
-    HyperbooksAuthMetadata,
-    HyperbooksAuthMetadata,
-    HyperbooksAuthMetadata
-  >();
-}
-```
-
-## HyperBooks Integration
-
-HyperBooks wires the package like this:
-
-```ts
-import {
-  OfflineAuthProvider,
-  useOfflineAuth,
-} from "offline-auth";
-import { createExpoBiometricLock } from "offline-auth/biometric";
-import { createExpoNetworkMonitor } from "offline-auth/network";
-import { createUniversalExpoStorage } from "offline-auth/storage";
-import { createSupabaseAuthAdapter } from "offline-auth/supabase";
 
 const authStorage = createUniversalExpoStorage();
 const networkMonitor = createExpoNetworkMonitor();
 
-const supabase = createClient(url, anonKey, {
-  auth: {
-    storage: authStorage,
-    storageKey: "hyperbooks.supabase.auth",
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: false,
-  },
-});
-
 const adapter = createSupabaseAuthAdapter({
   supabase,
-  getMagicLinkRedirectTo: () => Linking.createURL("auth/callback"),
+  getMagicLinkRedirectTo: () => "notebook:///auth/callback",
 });
 
-<OfflineAuthProvider
-  adapter={adapter}
-  storage={authStorage}
-  biometricLock={createExpoBiometricLock({ promptMessage: "Unlock HyperBooks" })}
-  networkMonitor={networkMonitor}
-  storageKey="hyperbooks.offline-auth"
-  config={{
-    keepSignedInOffline: true,
-    biometric: {
-      enabled: false,
-      lockOnBackground: true,
-      backgroundGracePeriodMs: 15_000,
-      promptMessage: "Unlock HyperBooks",
-    },
-  }}
->
-  <App />
-</OfflineAuthProvider>
-```
-
-## Supabase Flow
-
-### Passwordless Magic Link
-
-```ts
-const auth = useOfflineAuth();
-
-await auth.sendMagicLink({
-  email: "owner@shop.com",
-  metadata: {
-    shop_name: "Rafiki Stores",
-    phone: "+254700000000",
-  },
-});
-```
-
-### Handle Deep Links With The Package
-
-```ts
 function AuthLinkingBridge() {
   useOfflineAuthLinking({
     stopWhenAuthenticated: true,
@@ -187,115 +54,141 @@ function AuthLinkingBridge() {
 
   return null;
 }
+
+export function Root() {
+  return (
+    <OfflineAuthProvider
+      adapter={adapter}
+      storage={authStorage}
+      storageKey="notebook.offline-auth"
+      networkMonitor={networkMonitor}
+      biometricLock={createExpoBiometricLock({
+        promptMessage: "Unlock Notebook",
+      })}
+      config={{
+        keepSignedInOffline: true,
+        biometric: {
+          enabled: false,
+          lockOnBackground: true,
+          backgroundGracePeriodMs: 15_000,
+          promptMessage: "Unlock Notebook",
+        },
+      }}
+    >
+      <AuthLinkingBridge />
+      <App />
+    </OfflineAuthProvider>
+  );
+}
 ```
 
-This hook:
+## Auth-Link Lifecycle
 
-- listens for Expo linking events
-- checks both startup URL entrypoints used by dev client and native launches
-- deduplicates repeated URLs
-- stops listening automatically once the user is authenticated
-- starts listening again after sign-out
+`offline-auth` now treats email-link auth as a deliberate state machine instead of a passive listener:
 
-### App Lock
+1. `sendMagicLink()` sends the link and marks the session as `isAwaitingAuthLink`
+2. `useOfflineAuthLinking()` only listens while a link is actually pending
+3. `handleUrl()` flips the package into `isProcessingLink`
+4. the processed URL is fingerprinted and persisted so stale links are ignored later
+5. expired or invalid links are mapped to friendly `lastError` messages
+6. once authenticated, the linking hook stops listening when `stopWhenAuthenticated` is enabled
 
-```ts
-await auth.enableBiometricLock({
-  promptMessage: "Unlock HyperBooks",
-});
+That means a fresh install or normal unauthenticated app launch does not keep re-checking old deep links, and already-used links stop producing repeat errors.
 
-await auth.unlock();
-```
+## Offline and Network State
 
-## Tracking Offline Users
-
-`useOfflineAuth()` now exposes both connectivity state and auth fallback state:
+The hook exposes both transport state and auth fallback state:
 
 ```ts
 const auth = useOfflineAuth();
 
 const isOffline = auth.network.isOnline === false;
 const isUsingOfflineSnapshot = auth.isUsingOfflineSnapshot;
+const isProcessingLink = auth.isProcessingLink;
 ```
 
-Use them together like this:
+Use them together:
+
+- `network.isOnline === false`: the device currently has no usable network
+- `isUsingOfflineSnapshot === true`: the app is running from the last synced local auth snapshot
+- `isProcessingLink === true`: a magic link is being exchanged right now
+
+If a `networkMonitor` is configured, the provider will try to refresh a snapshot-backed session when connectivity comes back.
+
+## Security Notes
+
+- Passwords are never stored locally.
+- Native storage keys are normalized to match SecureStore key restrictions.
+- Large SecureStore payloads are chunked automatically so native storage warnings do not break persistence.
+- The local snapshot keeps enough auth state to keep the UI signed in offline, but the upstream provider still owns the real session.
+- Biometric lock is an app gate layered on top of auth, not a replacement for provider authentication.
+- Web storage is inherently weaker than native secure storage, so the strongest guarantees are on iOS and Android.
+
+## TypeScript-First Usage
+
+The package is generic end-to-end, so each app can strongly type its user metadata, app metadata, magic-link metadata, sign-up payloads, and profile updates.
 
 ```ts
-if (auth.network.isOnline === false) {
-  // Device has no usable network right now
+import {
+  type JsonObject,
+  type NormalizedAuthUser,
+  useOfflineAuth as useOfflineAuthBase,
+} from "offline-auth";
+
+interface NotebookAuthMetadata extends JsonObject {
+  display_name?: string;
+  preferred_notebook?: string;
+  theme?: string;
 }
 
-if (auth.isUsingOfflineSnapshot) {
-  // User is still locally authenticated from the last good session sync
+type NotebookAuthUser = NormalizedAuthUser<NotebookAuthMetadata>;
+
+export function useOfflineAuth() {
+  return useOfflineAuthBase<
+    Session,
+    NotebookAuthUser,
+    NotebookAuthMetadata,
+    NotebookAuthMetadata,
+    NotebookAuthMetadata
+  >();
 }
 ```
 
-When a `networkMonitor` is configured, the provider automatically tries to refresh a snapshot-backed session when connectivity comes back.
+## Package Entry Points
 
-## Storage Safety
+- `offline-auth`
+  - `OfflineAuthProvider`, `useOfflineAuth`, `defineAuthAdapter`, shared types
+- `offline-auth/supabase`
+  - `createSupabaseAuthAdapter`
+- `offline-auth/storage`
+  - `createUniversalExpoStorage`
+- `offline-auth/biometric`
+  - `createExpoBiometricLock`
+- `offline-auth/linking`
+  - `useOfflineAuthLinking`
+- `offline-auth/network`
+  - `createExpoNetworkMonitor`, `defineNetworkMonitor`
 
-Native secure-store keys are normalized internally so package-managed keys remain valid on iOS and Android, even if your app-level storage key contains characters like `:`.
+## Documentation
 
-If you do not want the built-in Expo helper, you can provide your own monitor:
+Source docs live in the package and power the Docusaurus site:
 
-```ts
-import { defineNetworkMonitor } from "offline-auth/network";
+- [Overview](./docs/intro.md)
+- [Quickstart](./docs/quickstart.md)
+- [Architecture](./docs/architecture.md)
+- [Auth Links](./docs/linking.md)
+- [Security and Storage](./docs/security-storage.md)
+- [API Reference](./docs/API.md)
 
-const monitor = defineNetworkMonitor({
-  async getCurrentState() {
-    return { isOnline: true, connectionType: "wifi" };
-  },
-  subscribe(callback) {
-    const unsubscribe = myConnectivityApi.onChange((next) => {
-      callback({
-        isOnline: next.isReachable,
-        connectionType: next.transport,
-      });
-    });
-
-    return unsubscribe;
-  },
-});
-```
-
-## Using Another Provider
-
-Implement the `AuthAdapter` interface and pass it to `OfflineAuthProvider`.
-
-```ts
-import { defineAuthAdapter } from "offline-auth";
-
-const adapter = defineAuthAdapter({
-  provider: "custom",
-  capabilities: {
-    password: true,
-  },
-  async getSession() {
-    return null;
-  },
-  getUser(session) {
-    return session ? { id: "123", email: "owner@shop.com", phone: null, displayName: null, userMetadata: {}, appMetadata: {} } : null;
-  },
-  async signOut() {},
-});
-```
-
-## Security Posture
-
-- Native tokens live in `SecureStore`, not `AsyncStorage`
-- Passwords are never cached
-- Offline fallback uses a normalized session snapshot, not plaintext credentials
-- App lock is opt-in and can be enforced after backgrounding
-- Sign-out clears the local snapshot and provider session
-
-## API Reference
-
-See [`docs/API.md`](./docs/API.md).
-
-## Tests
-
-Run the package test suite with:
+Run the docs site locally:
 
 ```sh
-npm test
+npm install --prefix website
+npm run docs:dev
+```
+
+Build the static docs site:
+
+```sh
+npm run docs:build
 ```

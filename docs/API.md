@@ -1,19 +1,28 @@
-# API
+---
+id: api
+title: API Reference
+slug: /api
+description: Public API for offline-auth, including the provider, storage, linking, network, biometric, and Supabase helpers.
+---
+
+# API Reference
 
 ## Package Entry Points
 
 - `offline-auth`
   - `OfflineAuthProvider`, `useOfflineAuth`, `defineAuthAdapter`, shared types
 - `offline-auth/supabase`
-  - `createSupabaseAuthAdapter`
+  - `createSupabaseAuthAdapter`, `SupabaseAuthUser`
 - `offline-auth/storage`
-  - `createUniversalExpoStorage`
+  - `createUniversalExpoStorage`, `createMemoryStorage`
 - `offline-auth/biometric`
   - `createExpoBiometricLock`
 - `offline-auth/linking`
   - `useOfflineAuthLinking`
 - `offline-auth/network`
   - `createExpoNetworkMonitor`, `defineNetworkMonitor`
+- `offline-auth/types`
+  - public type exports for adapter, state, payloads, and helpers
 
 ## `createUniversalExpoStorage(options?)`
 
@@ -21,10 +30,11 @@ Import from `offline-auth/storage`.
 
 Creates a storage adapter with this behavior:
 
-- Native: `expo-secure-store`
-- Web: `window.localStorage`
-- Fallback: in-memory storage when browser storage is unavailable
-- Native keys are normalized to SecureStore-safe characters automatically
+- native: `expo-secure-store`
+- web: `window.localStorage`
+- fallback: in-memory storage when browser storage is unavailable
+- native keys are normalized automatically to SecureStore-safe characters
+- native values are chunked automatically when they are too large for a single SecureStore write
 
 ### Returns
 
@@ -36,6 +46,12 @@ interface StorageAdapter {
   isServer?: boolean;
 }
 ```
+
+## `createMemoryStorage()`
+
+Import from `offline-auth/storage`.
+
+Creates a memory-only `StorageAdapter`. This is useful for tests, SSR-safe fallbacks, or environments where persistent storage is intentionally disabled.
 
 ## `createExpoBiometricLock(options?)`
 
@@ -68,6 +84,24 @@ createSupabaseAuthAdapter<
 >()
 ```
 
+### Config
+
+```ts
+interface CreateSupabaseAuthAdapterConfig {
+  supabase: SupabaseLikeClient;
+  getMagicLinkRedirectTo?: () => string;
+}
+```
+
+### Supported callback shapes
+
+The adapter can exchange URLs that contain:
+
+- `access_token` and `refresh_token`
+- `token_hash` and `type`
+- PKCE `code`
+- nested auth callback URLs embedded in another query parameter
+
 ### Supported operations
 
 - `getSession`
@@ -90,8 +124,10 @@ Creates an Expo-native connectivity monitor backed by `expo-network`.
 
 ```ts
 interface NetworkMonitor {
-  getCurrentState(): Promise<NetworkMonitorValue>;
-  subscribe?(callback: (snapshot: NetworkMonitorValue) => void): (() => void) | void;
+  getCurrentState(): Promise<NetworkMonitorValue> | NetworkMonitorValue;
+  subscribe?(
+    callback: (snapshot: NetworkMonitorValue) => void,
+  ): (() => void) | void;
 }
 ```
 
@@ -105,7 +141,15 @@ Helps you create a strongly-typed custom connectivity monitor for apps that do n
 
 Import from `offline-auth/linking`.
 
-Connects Expo deep links to `auth.handleUrl(url)` for you.
+Connects Expo deep links to `auth.handleUrl(url)`.
+
+### Behavior
+
+- starts listening only when a magic link is actually pending
+- can stop automatically when authentication succeeds
+- checks startup URLs, initial URLs, and a delayed URL path for Expo timing issues
+- deduplicates the same URL within the running app session
+- lets the provider suppress already-processed stale links across launches
 
 ### Options
 
@@ -119,10 +163,13 @@ interface OfflineAuthLinkingOptions {
     url: string | null;
     handled: boolean;
   }): void;
-  onError?(error: unknown, context: {
-    source: "initial" | "event" | "delayed";
-    url: string | null;
-  }): void;
+  onError?(
+    error: unknown,
+    context: {
+      source: "initial" | "event" | "delayed";
+      url: string | null;
+    },
+  ): void;
 }
 ```
 
@@ -131,7 +178,10 @@ interface OfflineAuthLinkingOptions {
 ```ts
 interface OfflineAuthLinkingController {
   isListening: boolean;
-  processUrl(url: string, source?: "initial" | "event" | "delayed"): Promise<boolean>;
+  processUrl(
+    url: string,
+    source?: "initial" | "event" | "delayed",
+  ): Promise<boolean>;
 }
 ```
 
@@ -185,6 +235,8 @@ interface OfflineAuthState<TSession, TUser> {
   sessionSource: "provider" | "snapshot" | "none";
   isAuthenticated: boolean;
   isLocked: boolean;
+  isAwaitingAuthLink: boolean;
+  isProcessingLink: boolean;
   isUsingOfflineSnapshot: boolean;
   lastError: string | null;
   lastSyncedAt: number | null;
@@ -224,7 +276,15 @@ interface OfflineAuthContextValue<
   handleUrl(url: string): Promise<boolean>;
   lock(): Promise<void>;
   unlock(options?: BiometricPromptOptions): Promise<boolean>;
-  enableBiometricLock(options?: Partial<BiometricLockPreferences>): Promise<BiometricAvailability>;
+  enableBiometricLock(
+    options?: Partial<BiometricLockPreferences>,
+  ): Promise<BiometricAvailability>;
   disableBiometricLock(): Promise<void>;
 }
 ```
+
+## `defineAuthAdapter(adapter)`
+
+Import from `offline-auth`.
+
+A tiny helper that preserves type inference when you are building a custom auth adapter for another backend.
